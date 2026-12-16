@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>하루 - 일정 관리 AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">🗓️</div><div><div class="brand-name">하루</div><div class="brand-sub">일정 관리 AI</div></div></div>
+      <div class="panel">
+        <div class="panel-title">AI 설정</div>
+        <label class="field"><span>AI 제공자</span><select id="provider"><option value="gemini">Google Gemini (무료)</option><option value="groq">Groq (무료)</option><option value="openai">OpenAI (유료)</option></select></label>
+        <label class="field"><span id="apiKeyLabel">Gemini API 키</span><input id="apiKey" type="password" placeholder="API 키 입력" autocomplete="off" /></label>
+        <label class="field"><span>모델</span><input id="model" type="text" placeholder="gemini-3.5-flash-lite" /></label>
+        <p class="hint" id="providerHint">Google AI Studio에서 무료로 발급할 수 있어요.</p>
+        <button class="btn secondary" id="saveSettingsBtn" type="button">설정 저장</button>
+      </div>
+      <div class="panel"><div class="panel-title">오늘의 일정</div><div id="todaySummary" class="today-summary muted">불러오는 중...</div><ul id="todayList" class="today-list"></ul></div>
+      <div class="panel small"><div class="panel-title">데이터</div><p class="hint">이 버전은 브라우저(localStorage)에 저장됩니다. Vercel 서버리스에서는 파일이 영구 저장되지 않기 때문이에요.</p><button class="btn ghost danger-text" id="resetDataBtn" type="button">로컬 데이터 초기화</button></div>
+    </aside>
+    <main class="main">
+      <header class="hero">
+        <p class="eyebrow">오늘을 가볍게</p>
+        <h1>오늘을 가볍게, 하루</h1>
+        <p class="hero-desc">일정 고민을 말하면 AI가 우선순위와 활동을 정리해 드려요.<br><span class="hero-accent">💬 AI 상담에서도 일정을 추가·삭제·연기할 수 있어요.</span></p>
+      </header>
+      <div class="tabs">
+        <button class="tab active" data-tab="chat">💬 AI 상담</button>
+        <button class="tab" data-tab="schedule">📅 내 일정</button>
+      </div>
+
+      <section id="tab-chat" class="tab-page active">
+        <div class="chat-layout">
+          <div class="chat-card">
+            <div class="chat-head"><div><div class="chat-title">하루와 대화하기</div><div class="chat-sub">일정 정리, 우선순위, 할 일 추천을 도와드려요.</div></div><button class="btn ghost" id="newChatBtn" type="button">새 대화</button></div>
+            <div id="chatMessages" class="chat-messages"></div>
+            <form id="chatForm" class="chat-input-row"><textarea id="chatInput" rows="2" placeholder="예: 내일 3시에 팀 회의 추가해 줘 / 오늘 할 일 정리해 줘"></textarea><button class="btn primary" id="sendBtn" type="submit">보내기</button></form>
+          </div>
+          <div class="suggestions-card">
+            <div class="panel-title">이렇게 물어보세요</div>
+            <div class="suggestions">
+              <button class="suggestion" data-prompt="오늘 할 일을 우선순위로 정리해 줘">오늘 할 일 정리</button>
+              <button class="suggestion" data-prompt="내일 오후 3시에 팀 회의 1시간 추가해 줘">일정 추가 요청</button>
+              <button class="suggestion" data-prompt="이번 주 일정 보여 줘">이번 주 일정 보기</button>
+              <button class="suggestion" data-prompt="회의 일정 내일로 연기해 줘">일정 연기 요청</button>
+              <button class="suggestion" data-prompt="운동 일정 삭제해 줘">일정 삭제 요청</button>
+            </div>
+            <div class="notice"><strong>Vercel 버전 안내</strong><p>Streamlit 원본과 같은 기능을 웹 버전으로 옮긴 형태예요. 일정/기록은 이 브라우저에 저장됩니다.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-schedule" class="tab-page">
+        <div class="schedule-layout">
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">📅 내 일정</div><div class="card-sub">달력에서 날짜를 눌러 일정을 확인하고 관리하세요.</div></div>
+              <div class="view-toggle"><button class="chip active" data-view="calendar">🗓️ 달력</button><button class="chip" data-view="list">📋 목록</button></div>
+            </div>
+            <div class="add-box">
+              <button class="add-toggle" id="addToggle" type="button"><span>➕ 일정 추가</span><span id="addToggleIcon">▾</span></button>
+              <form id="addForm" class="add-form hidden">
+                <div class="grid2">
+                  <label class="field"><span>제목</span><input id="addTitle" type="text" placeholder="예: 알고리즘 과제" required /></label>
+                  <label class="field"><span>날짜</span><input id="addDate" type="date" required /></label>
+                </div>
+                <div class="grid3">
+                  <label class="field"><span>시작</span><input id="addStart" type="time" value="09:00" required /></label>
+                  <label class="field"><span>종료</span><input id="addEnd" type="time" value="10:00" required /></label>
+                  <label class="field"><span>우선순위</span><select id="addPriority"><option>높음</option><option selected>보통</option><option>낮음</option></select></label>
+                </div>
+                <label class="field"><span>메모 (선택)</span><input id="addMemo" type="text" placeholder="장소, 준비물 등" /></label>
+                <div class="form-actions"><button class="btn primary" type="submit">일정 추가</button></div>
+              </form>
+            </div>
+            <div id="scheduleFlash" class="flash hidden"></div>
+            <div id="calendarView">
+              <div class="calendar-head">
+                <div class="month-nav"><button class="btn ghost" id="prevMonthBtn" type="button">◀ 이전 달</button><div class="month-label" id="monthLabel"></div><button class="btn ghost" id="nextMonthBtn" type="button">다음 달 ▶</button></div>
+                <button class="btn secondary" id="todayBtn" type="button">이번 달</button>
+              </div>
+              <div class="weekday-row"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div></div>
+              <div id="calendarGrid" class="calendar-grid"></div>
+            </div>
+            <div id="listView" class="hidden">
+              <div class="list-controls"><label class="field inline"><span>날짜 보기</span><input id="listDate" type="date" /></label></div>
+              <div id="listContainer"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><div class="card-title" id="dayTitle">선택한 날짜</div><div class="card-sub" id="daySub">일정과 하루 기록을 관리하세요.</div></div></div>
+            <div id="daySchedules" class="day-schedules"></div>
+            <div id="freeSlots" class="free-slots"></div>
+            <div class="divider"></div>
+            <div class="card-title small">📝 하루 기록</div>
+            <p class="card-sub">오늘의 기분과 짧은 기록을 남겨 보세요.</p>
+            <form id="journalForm" class="journal-form">
+              <div class="mood-row" id="moodRow"></div>
+              <label class="field"><span>오늘의 기록</span><textarea id="journalNote" rows="5" placeholder="오늘 하루는 어땠나요?"></textarea></label>
+              <div class="form-actions"><button class="btn primary" type="submit">기록 저장</button></div>
+              <div id="journalMeta" class="muted small-text"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+      <footer class="footer">하루 · Vercel 배포용 웹 버전 (원본 Streamlit 앱 기반)</footer>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

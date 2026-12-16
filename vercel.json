@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/chat", "destination": "/api/index" },
+    { "source": "/api/health", "destination": "/api/index" }
+  ]
+}
